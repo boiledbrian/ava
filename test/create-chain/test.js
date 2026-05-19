@@ -161,6 +161,70 @@ test('conditional chains preserve root macro and meta access when skipped', t =>
 	t.is(chain.runIf(false).meta, chain.meta);
 });
 
+test('cleanup() registers before and after.always hooks', t => {
+	const {calls, chain} = createTestChain();
+	const cleanup = () => {};
+
+	chain.cleanup('clean up resources', cleanup, 'argument');
+
+	t.is(calls.length, 2);
+	t.is(calls[0].metadata.type, 'before');
+	t.is(calls[0].metadata.always, undefined);
+	t.deepEqual(calls[0].arguments_, ['clean up resources', cleanup, 'argument']);
+	t.is(calls[1].metadata.type, 'after');
+	t.true(calls[1].metadata.always);
+	t.deepEqual(calls[1].arguments_, ['clean up resources', cleanup, 'argument']);
+});
+
+test('cleanupEach() registers beforeEach and after.always hooks', t => {
+	const {calls, chain} = createTestChain();
+	const cleanup = () => {};
+
+	chain.cleanupEach('clean up each resource', cleanup);
+
+	t.is(calls.length, 2);
+	t.is(calls[0].metadata.type, 'beforeEach');
+	t.is(calls[0].metadata.always, undefined);
+	t.deepEqual(calls[0].arguments_, ['clean up each resource', cleanup]);
+	t.is(calls[1].metadata.type, 'after');
+	t.true(calls[1].metadata.always);
+	t.deepEqual(calls[1].arguments_, ['clean up each resource', cleanup]);
+});
+
+test('cleanup.skip() skips both registered hooks', t => {
+	const {calls, chain} = createTestChain();
+	const cleanup = () => {};
+
+	chain.cleanup.skip(cleanup);
+
+	t.is(calls.length, 2);
+	t.is(calls[0].metadata.type, 'before');
+	t.true(calls[0].metadata.skipped);
+	t.is(calls[1].metadata.type, 'after');
+	t.true(calls[1].metadata.always);
+	t.true(calls[1].metadata.skipped);
+});
+
+test('serial cleanup helpers preserve serial flag', t => {
+	const {calls, chain} = createTestChain();
+	const cleanup = () => {};
+
+	chain.serial.cleanup(cleanup);
+	chain.serial.cleanupEach(cleanup);
+
+	t.is(calls.length, 4);
+	t.is(calls[0].metadata.type, 'before');
+	t.true(calls[0].metadata.serial);
+	t.is(calls[1].metadata.type, 'after');
+	t.true(calls[1].metadata.serial);
+	t.true(calls[1].metadata.always);
+	t.is(calls[2].metadata.type, 'beforeEach');
+	t.true(calls[2].metadata.serial);
+	t.is(calls[3].metadata.type, 'after');
+	t.true(calls[3].metadata.serial);
+	t.true(calls[3].metadata.always);
+});
+
 test('skip state is irreversible: runIf(true) cannot undo a prior skipIf(true)', t => {
 	const {calls, chain} = createTestChain();
 

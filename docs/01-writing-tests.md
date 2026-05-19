@@ -182,6 +182,18 @@ If a test is skipped with the `.skip` modifier, the respective `.beforeEach()`, 
 
 *You may not need to use `.afterEach.always()` hooks to clean up after a test.* You can use [`t.teardown()`](./02-execution-context.md#tteardownfn) to undo side-effects *within* a particular test. Or use [`registerCompletionHandler()`](./08-common-pitfalls.md#timeouts-because-a-file-failed-to-exit) to run cleanup code after AVA has completed its work.
 
+Use `test.cleanup()` when the same hook should run before all tests and after all tests are done. This is useful for idempotent cleanup routines, such as removing a temporary directory before the test file starts and again when it finishes. Use `test.cleanupEach()` for matching `beforeEach()` and `after.always()` cleanup.
+
+```js
+test.cleanup(() => {
+	removeTempDirectory();
+});
+
+test.cleanupEach(t => {
+	resetFixture(t.context.fixture);
+});
+```
+
 Like `test()` these methods take an optional title and an implementation function. The title is shown if your hook fails to execute. The implementation is called with an [execution object](./02-execution-context.md). You can use assertions in your hooks. You can also pass a [macro function](#reusing-test-logic-through-macros) and additional arguments.
 
 `.before()` hooks execute before `.beforeEach()` hooks. `.afterEach()` hooks execute before `.after()` hooks. Within their category the hooks execute in the order they were defined. By default hooks execute concurrently, but you can use `test.serial` to ensure only that single hook is run at a time. Unlike with tests, serial hooks are *not* run before other hooks:
